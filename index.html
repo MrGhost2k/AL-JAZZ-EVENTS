@@ -275,7 +275,10 @@ function downloadTransactionsPDF(){
  const w=window.open('','_blank');if(!w){alert('Please allow pop-ups for this app to create the PDF.');return}
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>AL-JAZZ EVENTS - Transactions History</title><style>
  @page{size:A4 landscape;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:0;font-size:11px}header{border-bottom:3px solid #b68a35;padding-bottom:12px;margin-bottom:16px}h1{font-size:22px;margin:0 0 4px;letter-spacing:1px}h2{font-size:16px;margin:18px 0 8px}.sub{color:#64748b}.summary{display:flex;gap:12px;margin:14px 0}.tile{border:1px solid #d9dee7;border-radius:6px;padding:10px;flex:1}.tile b{display:block;font-size:14px;margin-top:5px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #d9dee7;padding:7px;text-align:left;vertical-align:top}th{background:#f1f3f6;font-weight:bold}.amount{text-align:right;white-space:nowrap}.foot{margin-top:18px;color:#64748b;font-size:10px}@media print{tr{break-inside:avoid}thead{display:table-header-group}}
- </style></head><body><header><h1>AL-JAZZ EVENTS</h1><div class="sub">TRANSACTIONS HISTORY REPORT</div></header><div><b>Period:</b> ${safe(from)} to ${safe(to)} &nbsp; <b>Type:</b> ${safe(type)} &nbsp; <b>Records:</b> ${rows.length}</div><div class="summary"><div class="tile">Total Income<b>${fmt(income)}</b></div><div class="tile">Total Expenses<b>${fmt(expense)}</b></div><div class="tile">Net Balance<b>${fmt(income-expense)}</b></div></div><h2>Transaction Details</h2><table><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Notes</th></tr></thead><tbody>${table}</tbody></table><div class="foot">Generated from AL-JAZZ EVENTS accounts • ${new Date().toLocaleString('en-IN')}</div><script>window.onload=()=>setTimeout(()=>window.print(),300);</scr`+`ipt></body></html>`);
+ </style><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+</head><body><header><h1>AL-JAZZ EVENTS</h1><div class="sub">TRANSACTIONS HISTORY REPORT</div></header><div><b>Period:</b> ${safe(from)} to ${safe(to)} &nbsp; <b>Type:</b> ${safe(type)} &nbsp; <b>Records:</b> ${rows.length}</div><div class="summary"><div class="tile">Total Income<b>${fmt(income)}</b></div><div class="tile">Total Expenses<b>${fmt(expense)}</b></div><div class="tile">Net Balance<b>${fmt(income-expense)}</b></div></div><h2>Transaction Details</h2><table><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Notes</th></tr></thead><tbody>${table}</tbody></table><div class="foot">Generated from AL-JAZZ EVENTS accounts • ${new Date().toLocaleString('en-IN')}</div><script>window.onload=()=>setTimeout(()=>window.print(),300);</scr`+`ipt></body></html>`);
  w.document.close();
 }
 
@@ -384,5 +387,13 @@ setPersistence(auth,inMemoryPersistence).then(()=>signOut(auth)).catch(()=>{}).f
 });
 });
 $('stockItemSelect').onchange=updateSelectedStock;
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('App offline support unavailable:', err));
+  });
+}
 </script>
 </body></html>
