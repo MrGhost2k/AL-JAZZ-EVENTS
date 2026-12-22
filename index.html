@@ -7,10 +7,10 @@
 :root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#6b7280;--line:#e5e7eb;--gold:#c59b45;--nav:#111827;--green:#16845b;--red:#c24141}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
 header{background:#050505;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;border-bottom:1px solid #9b762b}header .head-brand{display:flex;align-items:center;gap:12px;max-width:760px;margin:auto}header .brand-logo{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #d7ad48;flex:0 0 auto}header .brand{font-weight:850;letter-spacing:.8px;color:#f3cd70;font-size:18px}header small{display:block;color:#e5e7eb;margin-top:3px;font-size:12px}
-main{max-width:760px;margin:auto;padding:14px 14px 90px}.tabs{display:flex;gap:8px;overflow:auto;padding:10px 0 13px;position:sticky;top:66px;background:var(--bg);z-index:4}.tab{border:1px solid var(--line);background:#fff;border-radius:22px;padding:9px 14px;white-space:nowrap;color:#374151}.tab.active{background:var(--nav);color:#fff;border-color:var(--nav)}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}.tabs{display:flex;gap:8px;overflow:auto;padding:10px 0 13px;position:sticky;top:89px;background:var(--bg);z-index:4}.tab{border:1px solid var(--line);background:#fff;border-radius:22px;padding:9px 14px;white-space:nowrap;color:#374151}.tab.active{background:var(--nav);color:#fff;border-color:var(--nav)}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}.metric small{color:var(--muted)}.metric strong{display:block;font-size:22px;margin-top:6px}.metric .sub{font-size:12px;color:var(--muted)}
 h2{font-size:19px;margin:8px 0 12px}h3{font-size:15px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
-button,.btn{border:0;border-radius:11px;padding:11px 14px;background:var(--nav);color:#fff;font-weight:650;cursor:pointer}.btn.secondary,button.secondary{background:#eef0f4;color:var(--ink)}.btn.gold{background:var(--gold);color:#171717}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button,.btn{border:0;border-radius:11px;padding:11px 14px;background:var(--nav);color:#fff;font-weight:650;cursor:pointer}.btn.secondary,button.secondary{background:#eef0f4;color:var(--ink)}.btn.gold,button.gold{background:var(--gold);color:#171717}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:12px;color:var(--muted);display:block}input,select,textarea{width:100%;padding:11px;border:1px solid #d7dce4;border-radius:10px;background:#fff;color:var(--ink);font:inherit;margin-top:5px}textarea{min-height:70px;grid-column:1/-1}.wide{grid-column:1/-1}form button{grid-column:1/-1}
 .list{display:flex;flex-direction:column;gap:8px}.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:10px}.event-card{background:#fff;border:1px solid var(--line);border-radius:17px;margin-bottom:13px;overflow:hidden;box-shadow:0 5px 18px #1111}.event-main{padding:16px;display:grid;grid-template-columns:1fr auto;gap:10px}.event-main h3{font-size:23px;margin:7px 0 10px;color:#151b27}.event-price{font-size:18px;font-weight:800;color:var(--green)}.event-tag{display:inline-block;background:#e4f5ef;color:#16845b;border-radius:7px;padding:4px 9px;font-size:11px;font-weight:800}.event-meta{display:flex;flex-direction:column;gap:6px;color:#697386;font-size:13px}.event-meta span{display:flex;gap:8px;align-items:center}.event-footer{border-top:1px solid #edf0f3;padding:12px 16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:650}.event-footer .boys{color:#16845b}.event-actions{padding:0 16px 12px}.item b{display:block}.item small{color:var(--muted)}.amount{font-weight:750;white-space:nowrap}.positive{color:var(--green)}.negative{color:var(--red)}.hidden{display:none!important}.empty{padding:22px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd5e1;border-radius:12px}
 footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:6}footer span{font-size:12px;color:var(--muted)}
@@ -132,8 +132,16 @@ function askEdit(title, fields, old){
  return out;
 }
 function removeRecord(type,i){
- if(!confirm('Remove this record?'))return;
  const x=db[type][i]; if(!x)return;
+ if(!confirm(type==='events'?'Remove this event? Its linked client payments and stock issues/returns will also be removed.':'Remove this record?'))return;
+ if(type==='events'){
+  const payIds=db.payments.filter(p=>p.workId===x._id).map(p=>p._id);
+  db.money=db.money.filter(m=>!(m.source==='payment'&&payIds.includes(m.sourceId)));
+  db.payments=db.payments.filter(p=>p.workId!==x._id);
+  const issueIds=(db.stockIssues||[]).filter(v=>String(v.work)===String(x._id)).map(v=>v._id);
+  db.stockReturns=(db.stockReturns||[]).filter(r=>!issueIds.includes(r.issueId));
+  db.stockIssues=(db.stockIssues||[]).filter(v=>String(v.work)!==String(x._id));
+ }
  const affectedWorkId=type==='payments'?x.workId:null;
  if(type==='payments')db.money=db.money.filter(m=>!(m.source==='payment'&&m.sourceId===x._id));
  if(type==='staff')db.money=db.money.filter(m=>!(m.source==='staff'&&m.sourceId===x._id));
@@ -152,6 +160,10 @@ function editRecord(type,i){
  stock:[['date','Date'],['item','Item'],['qty','Quantity'],['unit','Unit (Nos - Number / Pcs - Pieces)'],['rate','Rate'],['type','Type (Purchase or Rent Paid)']]
  };
  y=askEdit('Edit record',specs[type],x);if(!y)return;
+ const numFields={events:['amount','pax','boys'],money:['amount'],payments:['total','received'],staff:['due','paid'],stock:['qty','rate']}[type]||[];
+ for(const f of numFields){if(y[f]===''||!Number.isFinite(Number(y[f]))||Number(y[f])<0){alert('Please enter a valid number for '+f);return}}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(y.date)){alert('Date must be in YYYY-MM-DD format');return}
+ if(type==='stock'&&!['Purchase','Rent Paid'].includes(y.type)){alert('Type must be Purchase or Rent Paid');return}
  if(type==='events'){y.amount=+y.amount;y.pax=+y.pax||0;y.boys=+y.boys||0}
  if(type==='money'){y.amount=+y.amount;if(!['Income','Expense'].includes(y.type)){alert('Type must be Income or Expense');return}}
  const previousWorkId=type==='payments'?x.workId:null;
@@ -169,7 +181,7 @@ function syncWorkPayment(workId){
  const bill=+target.amount||linked.reduce((max,p)=>Math.max(max,+p.total||0),0);
  target.payment=received<=0?'Pending':(bill>0&&received>=bill?'Payment Received':'Partially Received');
 }
-function syncAllWorkPayments(){db.events.forEach(e=>syncWorkPayment(e._id))}
+function syncAllWorkPayments(){db.events.forEach(e=>{if(db.payments.some(p=>p.workId===e._id))syncWorkPayment(e._id)})}
 function refreshWorkOptions(){
  syncAllWorkPayments();
  const el=$('payWorkSelect');if(!el)return;
@@ -345,14 +357,14 @@ const loginForm=document.getElementById('usernameLoginForm');
 const errorEl=document.getElementById('loginError');
 const accountsRef=doc(store,'aljazzCloud','accounts');
 const eventsRef=doc(store,'aljazzCloud','events');
-let role='event', cloudReady=false, stopAccounts=null, stopEvents=null, writeTimer=null, applyingRemote=false;
+let role='event', saveSeq=0, pendingLocal=false, cloudReady=false, stopAccounts=null, stopEvents=null, writeTimer=null, applyingRemote=false;
 function status(message){if(statusEl)statusEl.textContent=message;}
 function showDashboard(){document.body.classList.add('authenticated');const screen=document.getElementById('loginScreen');if(screen)screen.style.display='none';}
 function showLogin(){document.body.classList.remove('authenticated','event-user');const screen=document.getElementById('loginScreen');if(screen)screen.style.display='flex';}
 loginForm?.addEventListener('submit',async event=>{event.preventDefault();const username=(document.getElementById('loginUsername')?.value||'').trim();const password=document.getElementById('loginPassword')?.value||'';const normalized=username.toLowerCase();const email=normalized==='dilshad'?ADMIN_EMAIL:(normalized==='event'?EVENT_LOGIN_EMAIL:null);if(!email){errorEl.textContent='Invalid username or password.';return;}const submit= document.getElementById('passwordSignInBtn');submit.disabled=true;errorEl.textContent='';try{await signInWithEmailAndPassword(auth,email,password);}catch(e){let message='Login failed. Please check your username and password.';if(e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/wrong-password')message='Invalid username or password.';else if(e.code==='auth/too-many-requests')message='Too many attempts. Please try again later.';else if(e.code==='auth/operation-not-allowed')message='Email/Password sign-in is not enabled in Firebase.';errorEl.textContent=message;}finally{submit.disabled=false;}});
 window.__aljazzFirebaseSignOut=()=>signOut(auth).catch(e=>{status('Sign out error: '+e.message)});
 function stopListeners(){if(stopAccounts)stopAccounts();if(stopEvents)stopEvents();stopAccounts=stopEvents=null;cloudReady=false;}
-function scheduleCloudSave(){if(role!=='admin'||!cloudReady||applyingRemote)return;clearTimeout(writeTimer);writeTimer=setTimeout(async()=>{try{const data=window.__aljazzGetData();await setDoc(accountsRef,{data,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.email});await setDoc(eventsRef,{events:data.events||[],updatedAt:serverTimestamp()});status('Cloud synced • '+new Date().toLocaleString());}catch(e){status('Cloud save failed: '+e.message);}},450);}
+function scheduleCloudSave(){if(role!=='admin'||!cloudReady||applyingRemote)return;clearTimeout(writeTimer);pendingLocal=true;const seq=++saveSeq;writeTimer=setTimeout(async()=>{try{const data=window.__aljazzGetData();await setDoc(accountsRef,{data,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.email});await setDoc(eventsRef,{events:data.events||[],updatedAt:serverTimestamp()});status('Cloud synced • '+new Date().toLocaleString());}catch(e){status('Cloud save failed: '+e.message);}finally{if(seq===saveSeq)pendingLocal=false;}},450);}
 const originalSave=window.save;
 window.save=function(){if(originalSave)originalSave();scheduleCloudSave();};
 // Require a fresh login each time this page is opened.
@@ -370,6 +382,7 @@ setPersistence(auth,inMemoryPersistence).then(()=>signOut(auth)).catch(()=>{}).f
  if(role==='admin'){
    status('Admin signed in • connecting secure cloud database…');
    stopAccounts=onSnapshot(accountsRef,async snap=>{
+     if(cloudReady&&(pendingLocal||snap.metadata.hasPendingWrites))return;
      try{applyingRemote=true;
        if(snap.exists()&&snap.data().data){window.__aljazzSetData(snap.data().data);status('Admin • Cloud data loaded and live sync is active.');}
        else {const data=window.__aljazzGetData();await setDoc(accountsRef,{data,updatedAt:serverTimestamp(),updatedBy:email});status('Initial data backup uploaded to cloud.');}
